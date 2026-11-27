@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block page_title %}Tetapan Komoditi{% endblock %}
+{% block content %}
+<style>
+  .tp-card{background:#fff;border-radius:10px;padding:16px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .tp-wrap{overflow-x:auto}
+  .tp-tbl{width:100%;border-collapse:collapse;font-size:.9rem}
+  .tp-tbl th,.tp-tbl td{border-bottom:1px solid #eee;padding:7px;text-align:left;vertical-align:top}
+  .tp-tbl td.n,.tp-tbl th.n{text-align:right}
+  .tp-act{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .tp-act form{margin:0}
+</style>
+
+<div class="tp-card">
+  <div class="tp-act" style="justify-content:space-between">
+    <div><b>{{ komoditi|length }}</b> komoditi dalam jadual rujukan</div>
+    <div class="tp-act">
+      <input id="cari" type="search" placeholder="Cari komoditi..." style="padding:8px;border:1px solid #ccc;border-radius:6px">
+      <a class="btn btn-primary" href="{{ url_for('tetapan_baru') }}">+ Tambah komoditi</a>
+      <form method="post" action="{{ url_for('keluar_tetapan') }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-outline" type="submit">&#x1F512; Log keluar</button>
+      </form>
+    </div>
+  </div>
+  <p class="form-hint">Perubahan di sini terus digunakan dalam Anggaran Pengeluaran dan Dashboard Rujukan. Semua nilai dalam unit per ekar.</p>
+</div>
+
+<div class="tp-card tp-wrap">
+  <table class="tp-tbl">
+    <thead><tr><th>Kategori</th><th>Kumpulan</th><th>Jenis</th><th class="n">Kepadatan (pokok/ekar)</th>
+      <th>Asas pengiraan</th><th class="n">Hasil (kg/ekar)</th><th>Dikemaskini</th><th></th></tr></thead>
+    <tbody>
+    {% for k in komoditi %}
+    <tr data-cari="{{ (k.kategori ~ ' ' ~ k.kumpulan ~ ' ' ~ k.jenis)|lower }}">
+      <td>{{ k.kategori }}</td><td>{{ k.kumpulan }}</td><td><b>{{ k.jenis }}</b></td>
+      <td class="n">{{ '{:,.2f}'.format(k.kepadatan) if k.kepadatan else '-' }}</td>
+      <td>{{ asas_label[k.asas] }}</td>
+      <td class="n">{% if k.asas == 'umur' %}{{ k.hasil_tahun|select('number')|list|length }} nilai tahun{% else %}{{ '{:,.2f}'.format(k.hasil_tetap) }}{% endif %}</td>
+      <td><small>{{ k.dikemaskini.replace('T', ' ') }}</small></td>
+      <td class="tp-act">
+        <a class="btn btn-sm btn-outline" href="{{ url_for('tetapan_edit', kid=k.id) }}">Edit</a>
+        <form method="post" action="{{ url_for('tetapan_padam', kid=k.id) }}"
+              onsubmit='return confirm({{ ("Padam komoditi %s? Ia tidak lagi boleh dipilih dalam pengiraan." % k.jenis)|tojson }});'>
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-delete" type="submit">Padam</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="8">Tiada komoditi.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<script>
+document.getElementById('cari').addEventListener('input', e => {
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll('tr[data-cari]').forEach(r => r.style.display = r.dataset.cari.includes(q) ? '' : 'none');
+});
+</script>
+{% endblock %}

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}FAMA Kajian Bekalan dan Pasaran Setempat (Profiling) Peringkat Pengeluar{% endblock %}</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='fama-logo.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <img class="logo-img" src="{{ url_for('static', filename='fama-logo.png') }}" alt="FAMA">
+            </div>
+            <p class="sidebar-subtitle" style="line-height:1.35">Kajian Bekalan dan Pasaran Setempat (Profiling) Peringkat Pengeluar</p>
+        </div>
+        <ul class="nav-menu">
+            <li class="nav-item {% if request.endpoint == 'anggaran' %}active{% endif %}">
+                <a href="{{ url_for('anggaran') }}">
+                    <span class="nav-icon">&#x1F333;</span>
+                    <span>Anggaran Pengeluaran</span>
+                </a>
+            </li>
+            <li class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                <a href="{{ url_for('dashboard') }}">
+                    <span class="nav-icon">&#x1F4CA;</span>
+                    <span>Dashboard Rujukan</span>
+                </a>
+            </li>
+            <li class="nav-item {% if request.endpoint and (request.endpoint.startswith('tetapan') or request.endpoint == 'masuk_tetapan') %}active{% endif %}">
+                <a href="{{ url_for('tetapan') }}">
+                    <span class="nav-icon">{% if tetapan_masuk %}&#x2699;&#xFE0F;{% else %}&#x1F512;{% endif %}</span>
+                    <span>Tetapan Komoditi</span>
+                </a>
+            </li>
+        </ul>
+        <div class="sidebar-footer">
+            <p>Bahagian Risikan &amp; Pemodenan Pasaran</p>
+            <p class="version">v1.0 - 2026</p>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="top-bar">
+            <h1 class="page-title">{% block page_title %}Anggaran Pengeluaran{% endblock %}</h1>
+            <div class="user-info">
+                <span>Kajian Profiling {{ "2026" }}</span>
+            </div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-messages">
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+                {{ message }}
+                <button class="alert-close" onclick="this.parentElement.remove()">&times;</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        <div class="content-area">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+</body>
+</html>

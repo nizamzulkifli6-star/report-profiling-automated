@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Muat Naik - FAMA Report Generator{% endblock %}
+{% block page_title %}Muat Naik Data Excel{% endblock %}
+
+{% block content %}
+<div class="upload-container">
+    <div class="section-card">
+        <div class="section-header">
+            <h2>Jana Laporan Profiling</h2>
+        </div>
+        <p class="section-desc">Muat naik fail data Excel (.xlsx) untuk menjana laporan profiling secara automatik. 
+        Sistem akan mengesan jenis laporan (Pengeluar/Pemasar) daripada nama fail.</p>
+
+        <form method="POST" enctype="multipart/form-data" class="upload-form">
+            <!-- File Upload Area -->
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">&#x1F4C1;</div>
+                <p class="upload-text">Seret & lepas fail Excel di sini</p>
+                <p class="upload-subtext">atau klik untuk memilih fail</p>
+                <input type="file" name="file" id="fileInput" accept=".xlsx,.xls" required>
+                <p class="file-name" id="fileName"></p>
+            </div>
+
+            <!-- Report Type Selection -->
+            <div class="form-group">
+                <label for="report_type">Jenis Laporan:</label>
+                <select name="report_type" id="report_type" class="form-select">
+                    <option value="">-- Auto Kesan --</option>
+                    <option value="pengeluar">Pengeluar (Petani/Penternak)</option>
+                    <option value="pemasar">Pemasar (Peruncit/Pemborong/dll)</option>
+                </select>
+                <p class="form-hint">Biarkan kosong jika nama fail mengandungi "Pengeluar" atau "Pemasar"</p>
+            </div>
+
+            <!-- Submit -->
+            <button type="submit" class="btn btn-primary btn-lg">
+                <span>&#x2699;</span> Jana Laporan
+            </button>
+        </form>
+    </div>
+
+    <!-- Instructions -->
+    <div class="section-card">
+        <div class="section-header">
+            <h2>Panduan</h2>
+        </div>
+        <div class="instructions">
+            <div class="instruction-item">
+                <span class="step">1</span>
+                <div>
+                    <h4>Sediakan Fail Excel</h4>
+                    <p>Pastikan fail Excel mengandungi sheet data yang betul (Demo, Bekalan, Saluran Pasaran, dll)</p>
+                </div>
+            </div>
+            <div class="instruction-item">
+                <span class="step">2</span>
+                <div>
+                    <h4>Muat Naik</h4>
+                    <p>Pilih fail dan tentukan jenis laporan (atau biarkan sistem kesan secara automatik)</p>
+                </div>
+            </div>
+            <div class="instruction-item">
+                <span class="step">3</span>
+                <div>
+                    <h4>Muat Turun</h4>
+                    <p>Laporan Word (.docx) akan dijana dan tersedia di Pustaka Laporan untuk dimuat turun</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// File upload interaction
+const uploadArea = document.getElementById('uploadArea');
+const fileInput = document.getElementById('fileInput');
+const fileName = document.getElementById('fileName');
+
+uploadArea.addEventListener('click', () => fileInput.click());
+
+uploadArea.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    uploadArea.classList.add('drag-over');
+});
+
+uploadArea.addEventListener('dragleave', () => {
+    uploadArea.classList.remove('drag-over');
+});
+
+uploadArea.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadArea.classList.remove('drag-over');
+    fileInput.files = e.dataTransfer.files;
+    updateFileName();
+});
+
+fileInput.addEventListener('change', updateFileName);
+
+function updateFileName() {
+    if (fileInput.files.length > 0) {
+        fileName.textContent = fileInput.files[0].name;
+        uploadArea.classList.add('has-file');
+    }
+}
+</script>
+{% endblock %}

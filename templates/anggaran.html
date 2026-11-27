@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+{% block page_title %}Anggaran Pengeluaran Kebun{% endblock %}
+{% block content %}
+<style>
+  .ag-card{background:#fff;border-radius:10px;padding:16px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .ag-lot{display:flex;gap:18px;align-items:flex-start;border-bottom:1px solid #eee;padding:12px 0}
+  .ag-lot > .ag-row{flex:1;min-width:0}
+  .ag-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end;padding:0}
+  /* Gambar komoditi */
+  .ag-pic{flex:0 0 180px;text-align:center}
+  .ag-pic-stage{position:relative;width:180px;height:180px;border-radius:16px;overflow:hidden;
+    background:radial-gradient(circle at 50% 40%,#ffffff 0%,#eef7ee 60%,#dcefdc 100%);box-shadow:inset 0 0 0 1px #e0eee0}
+  .ag-pic-stage::after{content:"";position:absolute;left:50%;bottom:14px;width:96px;height:14px;margin-left:-48px;
+    border-radius:50%;background:rgba(0,0,0,.14);filter:blur(3px);animation:ag-bayang 4s ease-in-out infinite}
+  .ag-pic-float{position:absolute;inset:14px 14px 26px 14px;animation:ag-apung 4s ease-in-out infinite}
+  .ag-pic-spin{width:100%;height:100%;animation:ag-putar 28s linear infinite}
+  .ag-pic-spin svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 6px rgba(0,0,0,.18))}
+  .ag-pic-pop{width:100%;height:100%;animation:ag-muncul .5s ease-out}
+  .ag-pic-stage:hover .ag-pic-float,.ag-pic-stage:hover .ag-pic-spin,.ag-pic-stage:hover::after{animation-play-state:paused}
+  .ag-pic-kosong{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;
+    color:#7a8a7a;font-size:.85rem;border:2px dashed #c8dcc8;border-radius:16px}
+  .ag-pic-nama{margin-top:6px;font-weight:700;color:#1b5e20}
+  .ag-pic-kumpulan{font-size:.78rem;color:#6a7a6a}
+  @keyframes ag-apung{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  @keyframes ag-bayang{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(.85);opacity:.6}}
+  @keyframes ag-putar{to{transform:rotate(360deg)}}
+  @keyframes ag-muncul{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  @media (prefers-reduced-motion: reduce){.ag-pic-float,.ag-pic-spin,.ag-pic-stage::after,.ag-pic-pop{animation:none}}
+  @media (max-width:640px){.ag-lot{flex-direction:column;align-items:center}.ag-lot > .ag-row{width:100%}
+    .ag-pic{flex-basis:auto}.ag-pic-stage{width:150px;height:150px}}
+  .ag-row label{display:block;font-size:.8rem;color:#555;margin-bottom:3px}
+  .ag-row input,.ag-row select{width:100%;padding:8px;font-size:1rem;border:1px solid #ccc;border-radius:6px;box-sizing:border-box}
+  .ag-row input:invalid{border-color:#d33}
+  .ag-out{font-size:.9rem}
+  .ag-err{color:#b00020;font-size:.85rem}
+  .ag-warn{color:#8a6d00;font-size:.85rem}
+  .ag-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+  .ag-sum div{background:#f4f8f4;border-radius:8px;padding:10px}
+  .ag-sum b{display:block;font-size:1.2rem}
+  .ag-tbl{width:100%;border-collapse:collapse;font-size:.9rem}
+  .ag-tbl td,.ag-tbl th{border-bottom:1px solid #eee;padding:6px;text-align:left}
+  .ag-tbl td.n,.ag-tbl th.n{text-align:right}
+  .ag-row .ag-check{display:flex;align-items:center;gap:8px;font-size:.9rem;color:#333;cursor:pointer}
+  .ag-row .ag-check input{width:auto}
+  .ag-pc{margin-top:6px;max-width:640px}
+  .ag-pc td{padding:4px}
+  .ag-pc-foot{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px}
+  .pc-total{font-weight:600}
+  .pc-hide{display:none}
+  .pc-total.ok{color:#2e7d32}
+  .pc-total.bad{color:#b00020}
+  .ag-out .ag-pc-out{margin:4px 0 0 0;max-width:640px}
+</style>
+
+<template id="pcTpl">
+  <tr class="pc-row">
+    <td><input name="pc_umur" type="number" min="1" step="1" inputmode="numeric"></td>
+    <td><input name="pc_tahun_tanam" type="number" min="1950" max="2100" step="1" inputmode="numeric"></td>
+    <td><input name="pc_peratus" type="number" min="0" max="100" step="any" inputmode="decimal" required></td>
+    <td><button type="button" class="btn btn-sm btn-delete rmPc">&times;</button></td>
+  </tr>
+</template>
+
+<div class="ag-card">
+  <h3>Lot tanaman</h3>
+  <p class="form-hint">Rujukan: Pakej Teknologi Tanaman (kg/ekar). Tanaman saka: isi umur pokok <em>atau</em> tahun tanam; jika umur pokok tidak sama, tandakan "Umur pokok tidak sama" dan isi peratus setiap kategori umur (jumlah mesti tepat 100%). Tanaman semusim: isi bilangan musim setahun.</p>
+  <div id="lots"></div>
+  <button type="button" class="btn btn-outline" id="addLot">+ Tambah lot</button>
+</div>
+
+<div class="ag-card">
+  <h3>Ringkasan anggaran</h3>
+  <div class="ag-sum" id="sum"></div>
+  <h4>Pecahan mengikut komoditi</h4>
+  <table class="ag-tbl" id="byKom"></table>
+  <h4>Pecahan mengikut usia pokok</h4>
+  <table class="ag-tbl" id="byUmur"></table>
+  <h4>Pecahan mengikut musim</h4>
+  <table class="ag-tbl" id="byMusim"></table>
+</div>
+
+<template id="lotTpl">
+  <div class="lot ag-lot">
+  <div class="ag-pic" aria-live="polite">
+    <div class="ag-pic-stage"><div class="ag-pic-kosong">Pilih komoditi untuk melihat gambar</div></div>
+    <div class="ag-pic-nama"></div>
+    <div class="ag-pic-kumpulan"></div>
+  </div>
+  <div class="ag-row">
+    <div><label>Komoditi *</label>
+      <select name="komoditi" required>
+        <option value="">-- pilih --</option>
+        {% for k in komoditi %}
+        <option value="{{ k.nama }}" data-umur="{{ 1 if k.mengikut_umur else 0 }}" data-musim="{{ 1 if k.guna_musim else 0 }}" data-kumpulan="{{ k.kumpulan }}">{{ k.nama }}</option>
+        {% endfor %}
+      </select></div>
+    <div><label>Luas bertanam *</label><input name="luas" type="number" min="0" step="any" inputmode="decimal" required></div>
+    <div><label>Unit</label>
+      <select name="unit_luas"><option value="ekar">Ekar</option><option value="hektar">Hektar</option><option value="m2">Meter persegi</option></select></div>
+    <div class="umur-f umur-tunggal"><label>Umur pokok (tahun)</label><input name="umur" type="number" min="1" step="1" inputmode="numeric"></div>
+    <div class="umur-f umur-tunggal"><label>atau Tahun tanam</label><input name="tahun_tanam" type="number" min="1950" max="2100" step="1" inputmode="numeric"></div>
+    <div class="umur-f campur-f" style="grid-column:1/-1">
+      <label class="ag-check"><input type="checkbox" name="campur" class="campur"> Umur pokok tidak sama (pecahan ikut peratus)</label>
+      <div class="pecahan" style="display:none">
+        <table class="ag-tbl ag-pc">
+          <thead><tr><th>Umur pokok (tahun)</th><th>atau Tahun tanam</th><th>Peratus pokok (%) *</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="ag-pc-foot">
+          <button type="button" class="btn btn-sm btn-outline addPc">+ Tambah kategori umur</button>
+          <span class="pc-total"></span>
+        </div>
+      </div>
+    </div>
+    <div class="musim-f" style="display:none"><label>Bil. musim setahun *</label><input name="bil_musim" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
+    <div><label>Bil. pokok</label><input name="bil_pokok" type="number" min="0" step="1" inputmode="numeric"></div>
+    <div class="ag-out" style="grid-column:1/-1"></div>
+    <div><button type="button" class="btn btn-sm btn-delete rm">Buang</button></div>
+  </div>
+  </div>
+</template>
+
+<script src="{{ url_for('static', filename='komoditi_gambar.js') }}"></script>
+<script>
+(function () {
+  const lots = document.getElementById('lots');
+  const tpl = document.getElementById('lotTpl');
+  const pcTpl = document.getElementById('pcTpl');
+  const fmt = (v, d = 0) => v == null ? '-' : Number(v).toLocaleString('ms-MY', {maximumFractionDigits: d, minimumFractionDigits: d});
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let timer;
+
+  function showPic(node) {
+    const opt = node.querySelector('[name=komoditi]').selectedOptions[0];
+    const stage = node.querySelector('.ag-pic-stage');
+    const nama = node.querySelector('.ag-pic-nama'), kump = node.querySelector('.ag-pic-kumpulan');
+    if (!opt || !opt.value) {
+      stage.innerHTML = '<div class="ag-pic-kosong">Pilih komoditi untuk melihat gambar</div>';
+      nama.textContent = ''; kump.textContent = '';
+      return;
+    }
+    let gambar = '';
+    try { gambar = window.gambarKomoditi ? window.gambarKomoditi(opt.value, opt.dataset.kumpulan) : ''; } catch (e) { gambar = ''; }
+    stage.innerHTML = '<div class="ag-pic-float"><div class="ag-pic-pop"><div class="ag-pic-spin"></div></div></div>';
+    // SVG dijana daripada templat tetap dalam komoditi_gambar.js (bukan input pengguna)
+    stage.querySelector('.ag-pic-spin').innerHTML = gambar;
+    nama.textContent = opt.value;
+    kump.textContent = opt.dataset.kumpulan || '';
+  }
+
+  function toggleFields(node) {
+    const opt = node.querySelector('[name=komoditi]').selectedOptions[0];
+    const chosen = opt && opt.value;
+    showPic(node);
+    node.querySelectorAll('.umur-f').forEach(e => e.style.display = (chosen && opt.dataset.umur !== '1') ? 'none' : '');
+    node.querySelectorAll('.musim-f').forEach(e => e.style.display = (chosen && opt.dataset.musim === '1') ? '' : 'none');
+    toggleCampur(node);
+  }
+
+  function toggleCampur(node) {
+    const campur = node.querySelector('.campur').checked;
+    node.querySelectorAll('.umur-tunggal').forEach(e => e.classList.toggle('pc-hide', campur));
+    node.querySelector('.pecahan').style.display = campur ? '' : 'none';
+    if (campur && !node.querySelector('.pc-row')) { addPc(node); addPc(node); }
+    updateTotal(node);
+  }
+
+  function addPc(node) {
+    const row = pcTpl.content.firstElementChild.cloneNode(true);
+    row.querySelector('.rmPc').onclick = () => { row.remove(); updateTotal(node); schedule(); };
+    node.querySelector('.ag-pc tbody').appendChild(row);
+    updateTotal(node);
+  }
+
+  function updateTotal(node) {
+    const el = node.querySelector('.pc-total');
+    const vals = [...node.querySelectorAll('[name=pc_peratus]')].map(i => i.value).filter(v => v !== '');
+    const tot = Math.round(vals.reduce((a, v) => a + Number(v), 0) * 100) / 100;
+    el.className = 'pc-total ' + (tot === 100 ? 'ok' : 'bad');
+    el.textContent = `Jumlah: ${fmt(tot, 2)}% / 100%` +
+      (tot > 100 ? ' \u2014 melebihi 100%' : tot < 100 ? ` \u2014 baki ${fmt(100 - tot, 2)}%` : ' \u2713');
+  }
+
+  function addLot() {
+    const node = tpl.content.firstElementChild.cloneNode(true);
+    node.querySelector('.rm').onclick = () => { node.remove(); schedule(); };
+    node.querySelector('[name=komoditi]').addEventListener('change', () => toggleFields(node));
+    node.querySelector('.campur').addEventListener('change', () => toggleCampur(node));
+    node.querySelector('.addPc').onclick = () => { addPc(node); schedule(); };
+    node.querySelector('.pecahan').addEventListener('input', () => updateTotal(node));
+    lots.appendChild(node);
+    toggleFields(node);
+  }
+
+  function collect() {
+    return {
+      lot: [...lots.querySelectorAll('.lot')].map(r => {
+        const l = {};
+        r.querySelectorAll('input,select').forEach(i => {
+          if (i.name.startsWith('pc_') || i.name === 'campur') return;
+          // Medan tersembunyi tidak dihantar supaya tidak mempengaruhi kiraan
+          l[i.name] = i.closest('[style*="display: none"], .pc-hide') ? '' : i.value;
+        });
+        const campur = r.querySelector('.campur');
+        l.pecahan_umur = (campur.checked && !campur.closest('[style*="display: none"]'))
+          ? [...r.querySelectorAll('.pc-row')].map(pr => ({
+              umur: pr.querySelector('[name=pc_umur]').value,
+              tahun_tanam: pr.querySelector('[name=pc_tahun_tanam]').value,
+              peratus: pr.querySelector('[name=pc_peratus]').value}))
+          : [];
+        return l;
+      })
+    };
+  }
+
+  function schedule() { clearTimeout(timer); timer = setTimeout(calc, 250); }
+
+  async function calc() {
+    const payload = collect();
+    let d;
+    try {
+      const res = await fetch('{{ url_for("api_anggaran") }}', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+      });
+      d = await res.json();
+    } catch (e) { return; }
+    const rows = lots.querySelectorAll('.lot');
+    d.lot.forEach((h, i) => {
+      if (!rows[i]) return;
+      const out = rows[i].querySelector('.ag-out');
+      const filled = payload.lot[i].komoditi || payload.lot[i].luas;
+      if (!filled) { out.innerHTML = ''; return; }
+      let html = '';
+      if (h.ralat.length) html += h.ralat.map(e => `<div class="ag-err">&#x26D4; ${esc(e)}</div>`).join('');
+      else {
+        html += `<b>${fmt(h.anggaran_kg)} kg/tahun</b> &middot; <b>${fmt(h.anggaran_kg_bulan)} kg/bulan</b>` +
+                ` <small>(&divide; ${h.bulan_pengeluaran} bulan)</small>` +
+                ` &middot; ${fmt(h.hasil_per_ekar, 2)} kg/ekar` +
+                (h.bil_musim != null ? ` x ${h.bil_musim} musim` : '') +
+                (h.umur ? ` &middot; umur ${h.umur} thn` : '') +
+                ` &middot; ${fmt(h.luas_ekar, 3)} ekar (${fmt(h.luas_hektar, 3)} ha)`;
+        if (h.kg_per_pokok != null) html += ` &middot; ${fmt(h.kg_per_pokok, 2)} kg/pokok/tahun`;
+        if (h.anggaran_berasaskan_pokok_kg != null) html += `<br>Anggaran ikut bil. pokok: ${fmt(h.anggaran_berasaskan_pokok_kg)} kg`;
+        if (h.pecahan_umur && h.pecahan_umur.length) {
+          html += '<br><small>Hasil kg/ekar di atas ialah purata berwajaran ikut peratus umur.</small>' +
+            '<table class="ag-tbl ag-pc-out"><tr><th>Umur</th><th class="n">%</th><th class="n">kg/ekar</th>' +
+            '<th class="n">Luas (ekar)</th><th class="n">Bil. pokok</th><th class="n">Anggaran (kg/tahun)</th></tr>' +
+            h.pecahan_umur.map(p => `<tr><td>Tahun ${p.umur}</td><td class="n">${fmt(p.peratus, 2)}</td>` +
+              `<td class="n">${fmt(p.hasil_per_ekar, 2)}</td><td class="n">${fmt(p.luas_ekar, 3)}</td>` +
+              `<td class="n">${p.bil_pokok == null ? '-' : fmt(p.bil_pokok, 1)}</td>` +
+              `<td class="n">${fmt(p.anggaran_kg)}</td></tr>`).join('') + '</table>';
+        }
+      }
+      html += h.amaran.map(w => `<div class="ag-warn">&#x26A0; ${esc(w)}</div>`).join('');
+      out.innerHTML = html;
+    });
+    const s = d.ringkasan;
+    document.getElementById('sum').innerHTML = [
+      ['Jumlah anggaran (kg/tahun)', fmt(s.jumlah_anggaran_kg)],
+      ['Jumlah anggaran (kg/bulan)', fmt(s.jumlah_anggaran_kg_bulan)],
+      ['Jumlah luas (ekar)', fmt(s.jumlah_luas_ekar, 3)],
+      ['Jumlah luas (hektar)', fmt(s.jumlah_luas_hektar, 3)],
+      ['Purata kg/ekar', fmt(s.purata_kg_per_ekar, 2)],
+      ['Purata kg/hektar', fmt(s.purata_kg_per_hektar, 2)],
+      ['Purata kg/pokok', fmt(s.purata_kg_per_pokok, 2)],
+      ['Lot sah / ralat', `${s.bil_lot_sah} / ${s.bil_lot_ralat}`],
+    ].map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join('');
+    const tbl = (id, obj, label) => {
+      const keys = Object.keys(obj);
+      document.getElementById(id).innerHTML = keys.length ?
+        `<tr><th>${label}</th><th class="n">Luas (ekar)</th><th class="n">Anggaran (kg)</th><th class="n">%</th></tr>` +
+        keys.map(k => `<tr><td>${esc(k)}</td><td class="n">${fmt(obj[k].luas_ekar, 3)}</td><td class="n">${fmt(obj[k].anggaran_kg)}</td>` +
+          `<td class="n">${s.jumlah_anggaran_kg ? fmt(100 * obj[k].anggaran_kg / s.jumlah_anggaran_kg, 1) : '-'}</td></tr>`).join('')
+        : '<tr><td>Tiada data</td></tr>';
+    };
+    tbl('byKom', s.mengikut_komoditi, 'Komoditi');
+    tbl('byUmur', s.mengikut_umur, 'Usia');
+    tbl('byMusim', s.mengikut_musim, 'Musim');
+  }
+
+  document.getElementById('addLot').onclick = () => addLot();
+  document.querySelector('.content-area').addEventListener('input', schedule);
+  document.querySelector('.content-area').addEventListener('change', schedule);
+  addLot();
+  calc();
+})();
+</script>
+{% endblock %}

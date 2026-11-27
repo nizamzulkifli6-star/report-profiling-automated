@@ -1,0 +1,29 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Pangkalan data, hash kata laluan Tetapan (SQLite / instance)
+instance/
+
+# Data bancian & laporan: mengandungi maklumat peribadi responden. JANGAN muat naik.
+*.xlsx
+*.xls
+*.pdf
+*.docx
+uploads/
+library/
+output/
+
+# Kecuali jadual rujukan yang diperlukan oleh portal
+!data/pakej_teknologi_tanaman_ekar.xlsx
+
+# Windows / tempatan
+desktop.ini
+Thumbs.db
+.vercel/
+
+# Log tempatan
+*.log
+
+# Salinan kod lama (tidak digunakan; ada kunci sesi lama)
+arkib/

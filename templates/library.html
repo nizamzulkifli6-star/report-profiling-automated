@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Pustaka Laporan - FAMA Report Generator{% endblock %}
+{% block page_title %}Pustaka Laporan{% endblock %}
+
+{% block content %}
+<div class="section-card">
+    <div class="section-header">
+        <h2>Semua Laporan ({{ reports|length }})</h2>
+        <a href="{{ url_for('upload') }}" class="btn btn-primary">+ Jana Laporan Baru</a>
+    </div>
+
+    {% if reports %}
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Nama Laporan</th>
+                <th>Jenis</th>
+                <th>Daerah</th>
+                <th>Negeri</th>
+                <th>Tarikh Dijana</th>
+                <th>Saiz</th>
+                <th>Tindakan</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for report in reports %}
+            <tr>
+                <td>{{ report.id }}</td>
+                <td class="filename-cell">{{ report.filename }}</td>
+                <td><span class="badge badge-{{ report.type }}">{{ report.type|title }}</span></td>
+                <td>{{ report.daerah }}</td>
+                <td>{{ report.negeri }}</td>
+                <td>{{ report.generated_at }}</td>
+                <td>{{ report.size_kb }} KB</td>
+                <td class="action-cell">
+                    <a href="{{ url_for('download', filename=report.filename) }}" 
+                       class="btn btn-sm btn-download" title="Muat Turun">&#x1F4E5; Muat Turun</a>
+                    <form method="POST" action="{{ url_for('delete_report', report_id=report.id) }}" 
+                          style="display:inline" onsubmit="return confirm('Padam laporan ini?')">
+                        <button type="submit" class="btn btn-sm btn-delete" title="Padam">&#x1F5D1;</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">&#x1F4DA;</div>
+        <h3>Pustaka Kosong</h3>
+        <p>Tiada laporan dijumpai. Muat naik data Excel untuk mula menjana laporan profiling.</p>
+        <a href="{{ url_for('upload') }}" class="btn btn-primary">Muat Naik Sekarang</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block page_title %}Tetapan Komoditi{% endblock %}
+{% block content %}
+<style>
+  .lm-card{background:#fff;border-radius:10px;padding:24px;box-shadow:0 1px 3px rgba(0,0,0,.08);max-width:380px;margin:40px auto}
+  .lm-card label{display:block;font-size:.85rem;color:#555;margin-bottom:4px}
+  .lm-card input[type=password]{width:100%;padding:10px;font-size:1rem;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;margin-bottom:14px}
+  .lm-err{background:#fdecea;color:#b00020;border-radius:8px;padding:10px 12px;margin-bottom:14px}
+</style>
+<div class="lm-card">
+  <h3>&#x1F512; Akses terhad</h3>
+  <p class="form-hint">Halaman Tetapan Komoditi hanya untuk pentadbir. Sila masukkan kata laluan.</p>
+  {% if ralat %}<div class="lm-err">{{ ralat }}</div>{% endif %}
+  <form method="post" action="{{ url_for('masuk_tetapan') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label for="password">Kata laluan</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+    <button class="btn btn-primary" type="submit" style="width:100%">Masuk</button>
+  </form>
+  <p style="margin-top:14px"><a href="{{ url_for('anggaran') }}">&larr; Kembali ke Anggaran Pengeluaran</a></p>
+</div>
+{% endblock %}

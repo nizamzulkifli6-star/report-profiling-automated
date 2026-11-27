@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block page_title %}{% if kid %}Edit Komoditi{% else %}Tambah Komoditi{% endif %}{% endblock %}
+{% block content %}
+<style>
+  .tp-card{background:#fff;border-radius:10px;padding:16px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .tp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .tp-grid label,.tp-yr label{display:block;font-size:.8rem;color:#555;margin-bottom:3px}
+  .tp-grid input,.tp-grid select,.tp-grid textarea,.tp-yr input{width:100%;padding:8px;font-size:1rem;border:1px solid #ccc;border-radius:6px;box-sizing:border-box}
+  .tp-yr{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+  .tp-err{background:#fdecea;color:#b00020;border-radius:8px;padding:10px 14px;margin-bottom:16px}
+  .tp-act{display:flex;gap:10px;flex-wrap:wrap}
+</style>
+
+{% if ralat %}
+<div class="tp-err"><b>Sila betulkan:</b><ul>{% for e in ralat %}<li>{{ e }}</li>{% endfor %}</ul></div>
+{% endif %}
+
+<form method="post" novalidate>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <div class="tp-card">
+    <h3>Maklumat komoditi</h3>
+    <div class="tp-grid">
+      <div><label for="kategori">Kategori komoditi *</label>
+        <input id="kategori" name="kategori" list="lsKategori" maxlength="150" required value="{{ d.kategori or '' }}"></div>
+      <div><label for="kumpulan">Kumpulan komoditi *</label>
+        <input id="kumpulan" name="kumpulan" list="lsKumpulan" maxlength="150" required value="{{ d.kumpulan or '' }}"></div>
+      <div><label for="jenis">Jenis komoditi *</label>
+        <input id="jenis" name="jenis" maxlength="150" required value="{{ d.jenis or '' }}"></div>
+      <div><label for="kepadatan">Kepadatan tanaman (pokok/ekar)</label>
+        <input id="kepadatan" name="kepadatan" type="number" min="0" step="any" value="{{ d.kepadatan|nilai }}"></div>
+      <div style="grid-column:1/-1"><label for="catatan">Catatan</label>
+        <textarea id="catatan" name="catatan" rows="2" maxlength="500">{{ d.catatan or '' }}</textarea></div>
+    </div>
+    <datalist id="lsKategori">{% for v in kategori %}<option value="{{ v }}">{% endfor %}</datalist>
+    <datalist id="lsKumpulan">{% for v in kumpulan %}<option value="{{ v }}">{% endfor %}</datalist>
+  </div>
+
+  <div class="tp-card">
+    <h3>Anggaran hasil pengeluaran</h3>
+    <div class="tp-grid">
+      <div style="grid-column:1/-1"><label for="asas">Asas pengiraan *</label>
+        <select id="asas" name="asas">
+          {% for key, label in asas_label.items() %}
+          <option value="{{ key }}" {% if d.asas == key %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select></div>
+    </div>
+
+    <div id="blokTetap" style="margin-top:12px">
+      <div class="tp-grid">
+        <div><label for="hasil_tetap" id="lblTetap">Anggaran hasil (kg/ekar) *</label>
+          <input id="hasil_tetap" name="hasil_tetap" type="number" min="0" step="any" value="{{ d.hasil_tetap|nilai }}"></div>
+      </div>
+      <p class="form-hint" id="hintTetap"></p>
+    </div>
+
+    <div id="blokUmur" style="margin-top:12px">
+      <p class="form-hint">Hasil (kg/ekar) mengikut umur pokok. Biarkan kosong jika belum berhasil. Kosong sebelum tahun terakhir yang diisi dikira 0 (belum berhasil). Umur selepas tahun terakhir yang diisi: jika Tahun {{ MAX_YEAR }} diisi, nilainya digunakan; jika tidak, dikira tamat jangka hayat (0).</p>
+      <div class="tp-yr">
+        {% for i in range(1, MAX_YEAR + 1) %}
+        <div><label for="tahun_{{ i }}">Tahun {{ i }}</label>
+          <input id="tahun_{{ i }}" name="tahun_{{ i }}" type="number" min="0" step="any" value="{{ (d.hasil_tahun or [])[i-1]|nilai if (d.hasil_tahun or [])|length >= i else '' }}"></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="tp-card tp-act">
+    <button class="btn btn-primary btn-lg" type="submit">{% if kid %}Simpan perubahan{% else %}Tambah komoditi{% endif %}</button>
+    <a class="btn btn-outline" href="{{ url_for('tetapan') }}">Batal</a>
+  </div>
+</form>
+
+<script>
+(function () {
+  const asas = document.getElementById('asas');
+  const HINT = {
+    musim: 'Hasil bagi satu musim/pusingan. Pembanci akan mengisi bilangan musim setahun; anggaran = hasil x luas x bil. musim.',
+    tahunan: 'Hasil bagi setahun. Tidak didarab bilangan musim.'
+  };
+  function toggle() {
+    const umur = asas.value === 'umur';
+    document.getElementById('blokUmur').style.display = umur ? '' : 'none';
+    document.getElementById('blokTetap').style.display = umur ? 'none' : '';
+    document.getElementById('lblTetap').textContent =
+      (asas.value === 'musim' ? 'Anggaran hasil semusim' : 'Anggaran hasil setahun') + ' (kg/ekar) *';
+    document.getElementById('hintTetap').textContent = HINT[asas.value] || '';
+  }
+  asas.addEventListener('change', toggle);
+  toggle();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - FAMA Report Generator{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card stat-total">
+        <div class="stat-icon">&#x1F4C4;</div>
+        <div class="stat-info">
+            <h3>{{ total }}</h3>
+            <p>Jumlah Laporan Dijana</p>
+        </div>
+    </div>
+    <div class="stat-card stat-pengeluar">
+        <div class="stat-icon">&#x1F331;</div>
+        <div class="stat-info">
+            <h3>{{ pengeluar_count }}</h3>
+            <p>Laporan Pengeluar</p>
+        </div>
+    </div>
+    <div class="stat-card stat-pemasar">
+        <div class="stat-icon">&#x1F6D2;</div>
+        <div class="stat-info">
+            <h3>{{ pemasar_count }}</h3>
+            <p>Laporan Pemasar</p>
+        </div>
+    </div>
+    <div class="stat-card stat-action">
+        <div class="stat-icon">&#x2795;</div>
+        <div class="stat-info">
+            <a href="{{ url_for('upload') }}" class="btn btn-primary">Jana Laporan Baru</a>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Reports -->
+<div class="section-card">
+    <div class="section-header">
+        <h2>Laporan Terkini</h2>
+        <a href="{{ url_for('library') }}" class="btn btn-outline">Lihat Semua</a>
+    </div>
+    {% if recent %}
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Nama Laporan</th>
+                <th>Jenis</th>
+                <th>Daerah</th>
+                <th>Tarikh Dijana</th>
+                <th>Saiz</th>
+                <th>Tindakan</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for report in recent %}
+            <tr>
+                <td>{{ report.id }}</td>
+                <td>{{ report.filename }}</td>
+                <td><span class="badge badge-{{ report.type }}">{{ report.type|title }}</span></td>
+                <td>{{ report.daerah }}, {{ report.negeri }}</td>
+                <td>{{ report.generated_at }}</td>
+                <td>{{ report.size_kb }} KB</td>
+                <td>
+                    <a href="{{ url_for('download', filename=report.filename) }}" class="btn btn-sm btn-download">Muat Turun</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <p>Tiada laporan lagi. <a href="{{ url_for('upload') }}">Muat naik data Excel</a> untuk mula menjana laporan.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

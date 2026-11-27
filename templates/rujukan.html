@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block page_title %}Dashboard Rujukan Anggaran Hasil{% endblock %}
+{% block content %}
+<style>
+  .rj-card{background:#fff;border-radius:10px;padding:16px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .rj-filter{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end}
+  .rj-filter label{display:block;font-size:.8rem;color:#555;margin-bottom:3px}
+  .rj-filter input,.rj-filter select{width:100%;padding:8px;font-size:1rem;border:1px solid #ccc;border-radius:6px;box-sizing:border-box}
+  .rj-wrap{overflow-x:auto}
+  .rj-tbl{width:100%;border-collapse:collapse;font-size:.9rem}
+  .rj-tbl th,.rj-tbl td{border-bottom:1px solid #eee;padding:7px;text-align:left;vertical-align:top}
+  .rj-tbl th{position:sticky;top:0;background:#fafafa}
+  .rj-tbl td.n,.rj-tbl th.n{text-align:right;white-space:nowrap}
+  .rj-kat td{background:#2e7d32;color:#fff;font-weight:600}
+  .rj-kum td{background:#e8f5e9;font-weight:600}
+  .rj-tbl small{color:#666}
+  .rj-yr{display:grid;grid-template-columns:auto auto;gap:2px 12px;margin-top:4px;font-size:.85rem}
+  .rj-yr span:nth-child(odd){color:#555}
+  .rj-badge{display:inline-block;font-size:.75rem;padding:1px 6px;border-radius:10px;background:#eee}
+</style>
+
+<div class="rj-card">
+  <div class="rj-filter">
+    <div><label for="cari">Cari jenis komoditi</label><input id="cari" type="search" placeholder="cth: durian"></div>
+    <div><label for="fKat">Kategori komoditi</label>
+      <select id="fKat"><option value="">Semua</option>
+        {% for k in komoditi|map(attribute='kategori')|unique %}<option>{{ k }}</option>{% endfor %}
+      </select></div>
+    <div><label for="fKum">Kumpulan komoditi</label>
+      <select id="fKum"><option value="">Semua</option>
+        {% for k in komoditi|map(attribute='kumpulan')|unique|sort %}<option>{{ k }}</option>{% endfor %}
+      </select></div>
+    <div><label for="unit">Paparan per</label>
+      <select id="unit"><option value="ekar">Ekar</option><option value="hektar">Hektar</option></select></div>
+  </div>
+  <p class="form-hint">Sumber: Tetapan Komoditi (Pakej Teknologi Tanaman). Tanaman saka: anggaran setahun ialah purata Tahun 1&ndash;{{ MAX_YEAR }}; klik "Ikut umur" untuk hasil setiap tahun.</p>
+</div>
+
+<div class="rj-card rj-wrap">
+  <table class="rj-tbl" id="tbl">
+    <thead><tr>
+      <th>Jenis komoditi</th>
+      <th class="n">Kepadatan<br><small>pokok/<span class="u">ekar</span></small></th>
+      <th>Asas</th>
+      <th class="n">Anggaran semusim<br><small>kg/<span class="u">ekar</span></small></th>
+      <th class="n">Anggaran setahun<br><small>kg/<span class="u">ekar</span></small></th>
+      <th>Catatan</th>
+    </tr></thead>
+    <tbody>
+    {% set ns = namespace(kat=None, kum=None) %}
+    {% for k in komoditi %}
+      {% if k.kategori != ns.kat %}{% set ns.kat = k.kategori %}{% set ns.kum = None %}
+      <tr class="rj-kat" data-kat="{{ k.kategori }}"><td colspan="6">{{ k.kategori }}</td></tr>
+      {% endif %}
+      {% if k.kumpulan != ns.kum %}{% set ns.kum = k.kumpulan %}
+      <tr class="rj-kum" data-kat="{{ k.kategori }}" data-kum="{{ k.kumpulan }}"><td colspan="6">{{ k.kumpulan }}</td></tr>
+      {% endif %}
+      <tr class="rj-row" data-kat="{{ k.kategori }}" data-kum="{{ k.kumpulan }}" data-nama="{{ k.nama|lower }}">
+        <td><b>{{ k.nama }}</b></td>
+        <td class="n">{% if k.kepadatan %}<span class="v" data-v="{{ k.kepadatan }}" data-d="2"></span>{% else %}-{% endif %}</td>
+        <td>{% if k.mengikut_umur %}<span class="rj-badge">Ikut umur</span>{% elif k.guna_musim %}<span class="rj-badge">Semusim</span>{% else %}<span class="rj-badge">Setahun</span>{% endif %}</td>
+        <td class="n">{% if k.guna_musim %}<span class="v" data-v="{{ k.hasil_tahunan }}"></span>{% else %}-{% endif %}</td>
+        <td class="n">
+          {% if k.mengikut_umur %}
+            <small>purata</small> <span class="v" data-v="{{ k.hasil_tahunan }}"></span>
+            <details><summary>Ikut umur</summary>
+              <div class="rj-yr">
+              {% for t in range(1, k.tahun_akhir + 1) %}
+                <span>Tahun {{ t }}</span><span>{% if k.hasil_tahun[t] %}<span class="v" data-v="{{ k.hasil_tahun[t] }}"></span>{% else %}belum berhasil{% endif %}</span>
+              {% endfor %}
+              {% if k.tahun_akhir < MAX_YEAR %}<span>Tahun {{ k.tahun_akhir + 1 }}+</span><span>tamat data</span>{% endif %}
+              </div>
+            </details>
+          {% elif k.guna_musim %}
+            <small>semusim &times; bil. musim</small>
+          {% else %}
+            <span class="v" data-v="{{ k.hasil_tahunan }}"></span>
+          {% endif %}
+        </td>
+        <td><small>{{ k.catatan }}</small></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6">Tiada komoditi. Tambah di Tetapan Komoditi.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p id="kosong" style="display:none">Tiada komoditi sepadan dengan carian.</p>
+</div>
+
+<script>
+(function () {
+  const EKAR_PER_HEKTAR = {{ EKAR_PER_HEKTAR }};
+  const rows = [...document.querySelectorAll('.rj-row')];
+  const cari = document.getElementById('cari'), fKat = document.getElementById('fKat'),
+        fKum = document.getElementById('fKum'), unit = document.getElementById('unit');
+
+  function renderNilai() {
+    const f = unit.value === 'hektar' ? EKAR_PER_HEKTAR : 1;
+    document.querySelectorAll('.u').forEach(e => e.textContent = unit.value);
+    document.querySelectorAll('.v').forEach(e => {
+      const d = Number(e.dataset.d || 0);
+      e.textContent = (Number(e.dataset.v) * f).toLocaleString('ms-MY', {maximumFractionDigits: d, minimumFractionDigits: d});
+    });
+  }
+
+  function tapis() {
+    const q = cari.value.trim().toLowerCase();
+    const show = new Set();
+    let n = 0;
+    rows.forEach(r => {
+      const ok = (!q || r.dataset.nama.includes(q)) && (!fKat.value || r.dataset.kat === fKat.value)
+              && (!fKum.value || r.dataset.kum === fKum.value);
+      r.style.display = ok ? '' : 'none';
+      if (ok) { n++; show.add('k|' + r.dataset.kat); show.add('m|' + r.dataset.kat + '|' + r.dataset.kum); }
+    });
+    document.querySelectorAll('.rj-kat').forEach(r => r.style.display = show.has('k|' + r.dataset.kat) ? '' : 'none');
+    document.querySelectorAll('.rj-kum').forEach(r => r.style.display = show.has('m|' + r.dataset.kat + '|' + r.dataset.kum) ? '' : 'none');
+    document.getElementById('kosong').style.display = (rows.length && !n) ? '' : 'none';
+  }
+
+  cari.addEventListener('input', tapis);
+  fKat.addEventListener('change', tapis);
+  fKum.addEventListener('change', tapis);
+  unit.addEventListener('change', renderNilai);
+  renderNilai();
+})();
+</script>
+{% endblock %}
